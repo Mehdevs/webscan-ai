@@ -1,0 +1,474 @@
+{
+  "tool": "webscan-ai",
+  "version": "0.1.0",
+  "summary": "18 finding(s) across 9 crawled page(s): 3 critical, 6 high, 2 medium, 5 low, 2 info. Fix first: Exposed environment file: /.env; Exposed SQL dump: /backup.sql; SQL injection in `id`; CORS: arbitrary origin reflected with credentials; Exposed Git repository: /.git/HEAD.",
+  "summary_source": "rules",
+  "scan": {
+    "target": "https://vuln.test/",
+    "mode": "active",
+    "started_at": "2026-12-17T16:44:22+00:00",
+    "finished_at": "2026-12-17T16:44:22+00:00",
+    "requests_sent": 170,
+    "urls": [
+      "https://vuln.test/",
+      "https://vuln.test/search?q=hello",
+      "https://vuln.test/profile?name=guest",
+      "https://vuln.test/widget?cb=init",
+      "https://vuln.test/item?id=1",
+      "https://vuln.test/",
+      "https://vuln.test/files/",
+      "https://vuln.test/api/data",
+      "https://vuln.test/files/backup.sql"
+    ],
+    "forms": [
+      {
+        "action": "https://vuln.test/comment",
+        "method": "GET",
+        "fields": [
+          {
+            "name": "text",
+            "value": "",
+            "type": "textarea"
+          }
+        ],
+        "page": "https://vuln.test/"
+      },
+      {
+        "action": "https://vuln.test/login",
+        "method": "POST",
+        "fields": [
+          {
+            "name": "username",
+            "value": "",
+            "type": "text"
+          },
+          {
+            "name": "password",
+            "value": "",
+            "type": "password"
+          }
+        ],
+        "page": "https://vuln.test/"
+      },
+      {
+        "action": "https://vuln.test/profile?name=guest",
+        "method": "GET",
+        "fields": [
+          {
+            "name": "display",
+            "value": "guest",
+            "type": "text"
+          }
+        ],
+        "page": "https://vuln.test/profile?name=guest"
+      }
+    ],
+    "counts": {
+      "critical": 3,
+      "high": 6,
+      "medium": 2,
+      "low": 5,
+      "info": 2
+    },
+    "findings": [
+      {
+        "rule": "exposed-file",
+        "title": "Exposed environment file: /.env",
+        "severity": "critical",
+        "confidence": "high",
+        "url": "https://vuln.test/.env",
+        "description": "Environment files hold application configuration and usually credentials. Secret-looking keys (password/token/key) are present.",
+        "remediation": "Remove the file from the web root and block dotfiles/backups at the web server; rotate any credentials it contained.",
+        "evidence": [
+          {
+            "request": "GET /.env HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 64\ncontent-type: text/plain; charset=utf-8\n\nAPP_ENV=production\nDB_HOST=db.internal\nDB_PASSWORD=[REDACTED]\n",
+            "note": ""
+          }
+        ],
+        "parameter": null,
+        "cwe": "CWE-538",
+        "affected": [],
+        "id": "exposed-file-9a6ae808"
+      },
+      {
+        "rule": "exposed-file",
+        "title": "Exposed SQL dump: /backup.sql",
+        "severity": "critical",
+        "confidence": "high",
+        "url": "https://vuln.test/backup.sql",
+        "description": "A database dump is downloadable without authentication: user records, password hashes and business data.",
+        "remediation": "Remove the file from the web root and block dotfiles/backups at the web server; rotate any credentials it contained.",
+        "evidence": [
+          {
+            "request": "GET /backup.sql HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 123\ncontent-type: text/plain; charset=utf-8\n\n-- dump\nCREATE TABLE users (id int, email text, hash text);\nINSERT INTO users VALUES (1,'alice@example.com','$2y$10$abc');\n",
+            "note": ""
+          }
+        ],
+        "parameter": null,
+        "cwe": "CWE-538",
+        "affected": [],
+        "id": "exposed-file-a02e40cd"
+      },
+      {
+        "rule": "sqli",
+        "title": "SQL injection in `id`",
+        "severity": "critical",
+        "confidence": "high",
+        "url": "https://vuln.test/item",
+        "description": "`id` is concatenated into a SQL query: boolean conditions change the response and a SQLite error leaks. Reached without authentication, this typically allows dumping the database (credentials, PII) with standard tooling.",
+        "remediation": "Use parameterized queries / prepared statements everywhere; never build SQL with string concatenation. Disable verbose DB errors in production.",
+        "evidence": [
+          {
+            "request": "GET /item?id=1%27 HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 500 Internal Server Error\ncontent-length: 148\ncontent-type: text/html; charset=utf-8\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body><pre>sqlite3.OperationalError: unrecognized token: &quot;&#x27;&quot;</pre></body></html>",
+            "note": "SQLite error triggered by appending `'`"
+          },
+          {
+            "request": "GET /item?id=1+AND+1%3D1 HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 422\ncontent-type: text/html; charset=utf-8\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body><h2>apple</h2><p>A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. </p></body></html>",
+            "note": "TRUE condition"
+          },
+          {
+            "request": "GET /item?id=1+AND+1%3D2 HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 92\ncontent-type: text/html; charset=utf-8\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body><p>No such item</p></body></html>",
+            "note": "FALSE condition: response differs from baseline"
+          }
+        ],
+        "parameter": "id",
+        "cwe": "CWE-89",
+        "affected": [],
+        "id": "sqli-2eebf8e0"
+      },
+      {
+        "rule": "cors.misconfig",
+        "title": "CORS: arbitrary origin reflected with credentials",
+        "severity": "high",
+        "confidence": "high",
+        "url": "https://vuln.test/api/data",
+        "description": "Any website can read authenticated responses from this origin with the victim's cookies: account data, CSRF tokens, API keys shown in the UI.",
+        "remediation": "Validate Origin against an exact allowlist; never reflect it, never trust `null`, and only send Allow-Credentials for trusted origins.",
+        "evidence": [
+          {
+            "request": "GET /api/data HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\norigin: https://webscan-canary.invalid\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 44\ncontent-type: application/json\naccess-control-allow-origin: https://webscan-canary.invalid\naccess-control-allow-credentials: [REDACTED]\n\n{\"user\":\"alice\",\"email\":\"alice@example.com\"}",
+            "note": "arbitrary origin reflected"
+          }
+        ],
+        "parameter": null,
+        "cwe": "CWE-942",
+        "affected": [],
+        "id": "cors.misconfig-2defcbf4"
+      },
+      {
+        "rule": "exposed-file",
+        "title": "Exposed Git repository: /.git/HEAD",
+        "severity": "high",
+        "confidence": "high",
+        "url": "https://vuln.test/.git/HEAD",
+        "description": "The full source code and commit history can be rebuilt (git-dumper), often including hard-coded secrets and removed credentials.",
+        "remediation": "Remove the file from the web root and block dotfiles/backups at the web server; rotate any credentials it contained.",
+        "evidence": [
+          {
+            "request": "GET /.git/HEAD HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 21\ncontent-type: text/plain; charset=utf-8\n\nref: refs/heads/main\n",
+            "note": ""
+          }
+        ],
+        "parameter": null,
+        "cwe": "CWE-538",
+        "affected": [],
+        "id": "exposed-file-0bca6b7a"
+      },
+      {
+        "rule": "xss.reflected",
+        "title": "Reflected XSS in `text` (rcdata context)",
+        "severity": "high",
+        "confidence": "high",
+        "url": "https://vuln.test/comment",
+        "description": "Input from `text` is reflected unencoded in a rcdata context: the characters `'\"</>` come back as-is, so markup/script can be injected. An attacker who gets a victim to open a crafted link runs JavaScript in the victim's session on this origin.",
+        "remediation": "Contextually output-encode (HTML entity / attribute / JS string escaping) via the template engine's auto-escaping; add a nonce-based CSP as defence in depth.",
+        "evidence": [
+          {
+            "request": "GET /comment?text=wsaicc002ed7%27%22%3C%2F%3Ewsaiendcc002ed7 HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 141\ncontent-type: text/html; charset=utf-8\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body><p>Preview:</p><textarea>wsaicc002ed7'\"</>wsaiendcc002ed7</textarea></body></html>",
+            "note": "probe `wsaicc002ed7'\"</>wsaiendcc002ed7`; contexts seen: rcdata"
+          }
+        ],
+        "parameter": "text",
+        "cwe": "CWE-79",
+        "affected": [],
+        "id": "xss.reflected-7d25207e"
+      },
+      {
+        "rule": "xss.reflected",
+        "title": "Reflected XSS in `username` (html context)",
+        "severity": "high",
+        "confidence": "high",
+        "url": "https://vuln.test/login",
+        "description": "Input from `username` is reflected unencoded in a html context: the characters `'\"</>` come back as-is, so markup/script can be injected. An attacker who gets a victim to open a crafted link runs JavaScript in the victim's session on this origin.",
+        "remediation": "Contextually output-encode (HTML entity / attribute / JS string escaping) via the template engine's auto-escaping; add a nonce-based CSP as defence in depth.",
+        "evidence": [
+          {
+            "request": "POST /login HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]\ncontent-type: application/x-www-form-urlencoded\n\nusername=wsaid77d340d%27%22%3C%2F%3Ewsaiendd77d340d&password=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 133\ncontent-type: text/html; charset=utf-8\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body><p>Invalid password for wsaid77d340d'\"</>wsaiendd77d340d</p></body></html>",
+            "note": "probe `wsaid77d340d'\"</>wsaiendd77d340d`; contexts seen: html"
+          }
+        ],
+        "parameter": "username",
+        "cwe": "CWE-79",
+        "affected": [],
+        "id": "xss.reflected-357d4c8c"
+      },
+      {
+        "rule": "xss.reflected",
+        "title": "Reflected XSS in `name` (attr-double context)",
+        "severity": "high",
+        "confidence": "high",
+        "url": "https://vuln.test/profile",
+        "description": "Input from `name` is reflected unencoded in a attr-double context: the characters `'\"</>` come back as-is, so markup/script can be injected. An attacker who gets a victim to open a crafted link runs JavaScript in the victim's session on this origin.",
+        "remediation": "Contextually output-encode (HTML entity / attribute / JS string escaping) via the template engine's auto-escaping; add a nonce-based CSP as defence in depth.",
+        "evidence": [
+          {
+            "request": "GET /profile?name=wsaiab5890f7%27%22%3C%2F%3Ewsaiendab5890f7 HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 149\ncontent-type: text/html; charset=utf-8\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body><form><input name=\"display\" value=\"wsaiab5890f7'\"</>wsaiendab5890f7\"></form></body></html>",
+            "note": "probe `wsaiab5890f7'\"</>wsaiendab5890f7`; contexts seen: attr-double"
+          }
+        ],
+        "parameter": "name",
+        "cwe": "CWE-79",
+        "affected": [],
+        "id": "xss.reflected-ebe0fb70"
+      },
+      {
+        "rule": "xss.reflected",
+        "title": "Reflected XSS in `q` (html context)",
+        "severity": "high",
+        "confidence": "high",
+        "url": "https://vuln.test/search",
+        "description": "Input from `q` is reflected unencoded in a html context: the characters `'\"</>` come back as-is, so markup/script can be injected. An attacker who gets a victim to open a crafted link runs JavaScript in the victim's session on this origin.",
+        "remediation": "Contextually output-encode (HTML entity / attribute / JS string escaping) via the template engine's auto-escaping; add a nonce-based CSP as defence in depth.",
+        "evidence": [
+          {
+            "request": "GET /search?q=wsaibdb52c75%27%22%3C%2F%3Ewsaiendbdb52c75 HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 124\ncontent-type: text/html; charset=utf-8\ncontent-security-policy: default-src *; script-src 'self' 'unsafe-inline' 'unsafe-eval'\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body><p>Results for wsaibdb52c75'\"</>wsaiendbdb52c75</p></body></html>",
+            "note": "probe `wsaibdb52c75'\"</>wsaiendbdb52c75`; contexts seen: html"
+          }
+        ],
+        "parameter": "q",
+        "cwe": "CWE-79",
+        "affected": [],
+        "id": "xss.reflected-570ae6f2"
+      },
+      {
+        "rule": "dir-listing",
+        "title": "Directory listing enabled",
+        "severity": "medium",
+        "confidence": "high",
+        "url": "https://vuln.test/files/",
+        "description": "The server lists directory contents, revealing files that were never linked. Interesting files are listed: backup.sql.",
+        "remediation": "Disable autoindex (nginx `autoindex off;`, Apache `Options -Indexes`).",
+        "evidence": [
+          {
+            "request": "GET /files/ HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 194\ncontent-type: text/html; charset=utf-8\n\n<html><head><title>Index of /files/</title></head><body><h1>Index of /files/</h1><a href=\"../\">../</a><br><a href=\"backup.sql\">backup.sql</a><br><a href=\"report.pdf\">report.pdf</a></body></html>",
+            "note": ""
+          }
+        ],
+        "parameter": null,
+        "cwe": "CWE-548",
+        "affected": [],
+        "id": "dir-listing-92fe603a"
+      },
+      {
+        "rule": "xss.reflected",
+        "title": "Reflected XSS in `cb` (script context)",
+        "severity": "medium",
+        "confidence": "medium",
+        "url": "https://vuln.test/widget",
+        "description": "Input from `cb` is reflected unencoded in a script context: the characters `'\"</>` come back as-is, so markup/script can be injected. An attacker who gets a victim to open a crafted link runs JavaScript in the victim's session on this origin.",
+        "remediation": "Contextually output-encode (HTML entity / attribute / JS string escaping) via the template engine's auto-escaping; add a nonce-based CSP as defence in depth.",
+        "evidence": [
+          {
+            "request": "GET /widget?cb=wsaid406a03d%27%22%3C%2F%3Ewsaiendd406a03d HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 140\ncontent-type: text/html; charset=utf-8\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body><script>var callback = \"wsaid406a03d'\"</>wsaiendd406a03d\";</script></body></html>",
+            "note": "probe `wsaid406a03d'\"</>wsaiendd406a03d`; contexts seen: script"
+          }
+        ],
+        "parameter": "cb",
+        "cwe": "CWE-79",
+        "affected": [],
+        "id": "xss.reflected-caa5476f"
+      },
+      {
+        "rule": "cookies.flags",
+        "title": "Cookie `session` missing Secure, HttpOnly, SameSite",
+        "severity": "low",
+        "confidence": "high",
+        "url": "https://vuln.test/",
+        "description": "Cookie flags limit what an XSS or network attacker can do with the cookie. Missing HttpOnly on a session cookie turns any XSS into session theft; on other cookies the impact is usually negligible.",
+        "remediation": "Set `Secure; HttpOnly; SameSite=Lax` (or Strict) on session cookies.",
+        "evidence": [
+          {
+            "request": "GET / HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 892\ncontent-type: text/html; charset=utf-8\nset-cookie: session=[REDACTED]; Path=/\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body>\n<h1>Demo shop</h1>\n<ul>\n<li><a href=\"/search?q=hello\">Search</a></li>\n<li><a href=\"/profile?name=guest\">Profile</a></li>\n<li><a href=\"/widget?cb=init\">Widget</a></li>\n<li><a href=\"/item?id=1\">Item 1</a></li>\n<li><a href=\"/item?id=2\">Item 2 (same signature, crawled once)</a></li>\n<li><a href=\"/go?next=/\">Home redirect</a></li>\n<li><a href=\"/files/\">Files</a></li>\n<li><a href=\"/api/data\">API</a></li>\n<li><a href=\"https://external.example/\">Partner (out of scope)</a></li>\n<li><a href=\"http://evil.test/steal\">Out of scope too</a></li>\n<li...",
+            "note": "session=[REDACTED]; Path=/"
+          }
+        ],
+        "parameter": "session",
+        "cwe": "CWE-1004",
+        "affected": [],
+        "id": "cookies.flags-ce3cc035"
+      },
+      {
+        "rule": "csp.weak",
+        "title": "Weak Content-Security-Policy",
+        "severity": "low",
+        "confidence": "high",
+        "url": "https://vuln.test/search?q=hello",
+        "description": "The CSP is present but would not stop a typical XSS payload: `'unsafe-inline'` in script-src defeats XSS protection; `'unsafe-eval'` allows string-to-code sinks; no `object-src 'none'`. Hardening only; impact depends on an XSS existing.",
+        "remediation": "Use `script-src 'nonce-{random}' 'strict-dynamic'; object-src 'none'; base-uri 'none'` and drop unsafe-inline/unsafe-eval.",
+        "evidence": [
+          {
+            "request": "GET /search?q=hello HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 97\ncontent-type: text/html; charset=utf-8\ncontent-security-policy: default-src *; script-src 'self' 'unsafe-inline' 'unsafe-eval'\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body><p>Results for hello</p></body></html>",
+            "note": "Content-Security-Policy: default-src *; script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+          }
+        ],
+        "parameter": null,
+        "cwe": "CWE-693",
+        "affected": [],
+        "id": "csp.weak-d76599c4"
+      },
+      {
+        "rule": "headers.missing",
+        "title": "Missing Strict-Transport-Security",
+        "severity": "low",
+        "confidence": "high",
+        "url": "https://vuln.test/",
+        "description": "Without HSTS, a user typing the bare domain on a hostile network can be SSL-stripped on first visit. Requires an active MitM position.",
+        "remediation": "Send `Strict-Transport-Security: max-age=31536000; includeSubDomains`.",
+        "evidence": [
+          {
+            "request": "GET / HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 892\ncontent-type: text/html; charset=utf-8\nset-cookie: session=[REDACTED]; Path=/\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body>\n<h1>Demo shop</h1>\n<ul>\n<li><a href=\"/search?q=hello\">Search</a></li>\n<li><a href=\"/profile?name=guest\">Profile</a></li>\n<li><a href=\"/widget?cb=init\">Widget</a></li>\n<li><a href=\"/item?id=1\">Item 1</a></li>\n<li><a href=\"/item?id=2\">Item 2 (same signature, crawled once)</a></li>\n<li><a href=\"/go?next=/\">Home redirect</a></li>\n<li><a href=\"/files/\">Files</a></li>\n<li><a href=\"/api/data\">API</a></li>\n<li><a href=\"https://external.example/\">Partner (out of scope)</a></li>\n<li><a href=\"http://evil.test/steal\">Out of scope too</a></li>\n<li...",
+            "note": "`Strict-Transport-Security` header absent"
+          }
+        ],
+        "parameter": null,
+        "cwe": "CWE-319",
+        "affected": [
+          "https://vuln.test/search?q=hello",
+          "https://vuln.test/profile?name=guest",
+          "https://vuln.test/widget?cb=init",
+          "https://vuln.test/item?id=1",
+          "https://vuln.test/files/",
+          "https://vuln.test/api/data"
+        ],
+        "id": "headers.missing-36dca2a9"
+      },
+      {
+        "rule": "headers.missing",
+        "title": "Clickjacking protection missing",
+        "severity": "low",
+        "confidence": "high",
+        "url": "https://vuln.test/",
+        "description": "Pages can be framed by any origin. Only matters if a page exposes a state-changing one-click action worth tricking a user into.",
+        "remediation": "Send `Content-Security-Policy: frame-ancestors 'self'` (or X-Frame-Options: DENY).",
+        "evidence": [
+          {
+            "request": "GET / HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 892\ncontent-type: text/html; charset=utf-8\nset-cookie: session=[REDACTED]; Path=/\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body>\n<h1>Demo shop</h1>\n<ul>\n<li><a href=\"/search?q=hello\">Search</a></li>\n<li><a href=\"/profile?name=guest\">Profile</a></li>\n<li><a href=\"/widget?cb=init\">Widget</a></li>\n<li><a href=\"/item?id=1\">Item 1</a></li>\n<li><a href=\"/item?id=2\">Item 2 (same signature, crawled once)</a></li>\n<li><a href=\"/go?next=/\">Home redirect</a></li>\n<li><a href=\"/files/\">Files</a></li>\n<li><a href=\"/api/data\">API</a></li>\n<li><a href=\"https://external.example/\">Partner (out of scope)</a></li>\n<li><a href=\"http://evil.test/steal\">Out of scope too</a></li>\n<li...",
+            "note": "`X-Frame-Options / frame-ancestors` header absent"
+          }
+        ],
+        "parameter": null,
+        "cwe": "CWE-1021",
+        "affected": [
+          "https://vuln.test/search?q=hello",
+          "https://vuln.test/profile?name=guest",
+          "https://vuln.test/widget?cb=init",
+          "https://vuln.test/item?id=1",
+          "https://vuln.test/files/"
+        ],
+        "id": "headers.missing-365a04c9"
+      },
+      {
+        "rule": "open-redirect",
+        "title": "Open redirect via `next`",
+        "severity": "low",
+        "confidence": "high",
+        "url": "https://vuln.test/go",
+        "description": "The application redirects to an attacker-chosen external host. Alone this is a phishing aid (trusted domain in the link). It becomes high impact only when chained, e.g. stealing OAuth codes via a redirect_uri allowlisted on this domain.",
+        "remediation": "Only redirect to relative paths or an allowlist of hosts; reject values starting with `//` or containing a scheme.",
+        "evidence": [
+          {
+            "request": "GET /go?next=https%3A%2F%2Fwebscan-canary.invalid%2F HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)\ncookie: session=[REDACTED]",
+            "response": "HTTP/1.1 302 Found\ncontent-length: 0\nlocation: https://webscan-canary.invalid/",
+            "note": "payload `https://webscan-canary.invalid/` -> Location: https://webscan-canary.invalid/"
+          }
+        ],
+        "parameter": "next",
+        "cwe": "CWE-601",
+        "affected": [],
+        "id": "open-redirect-3fb0aa55"
+      },
+      {
+        "rule": "headers.missing",
+        "title": "Missing Content-Security-Policy",
+        "severity": "info",
+        "confidence": "high",
+        "url": "https://vuln.test/",
+        "description": "No CSP means no defence-in-depth if an XSS exists. Not a vulnerability by itself.",
+        "remediation": "Deploy a nonce- or hash-based CSP, starting in report-only mode.",
+        "evidence": [
+          {
+            "request": "GET / HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 892\ncontent-type: text/html; charset=utf-8\nset-cookie: session=[REDACTED]; Path=/\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body>\n<h1>Demo shop</h1>\n<ul>\n<li><a href=\"/search?q=hello\">Search</a></li>\n<li><a href=\"/profile?name=guest\">Profile</a></li>\n<li><a href=\"/widget?cb=init\">Widget</a></li>\n<li><a href=\"/item?id=1\">Item 1</a></li>\n<li><a href=\"/item?id=2\">Item 2 (same signature, crawled once)</a></li>\n<li><a href=\"/go?next=/\">Home redirect</a></li>\n<li><a href=\"/files/\">Files</a></li>\n<li><a href=\"/api/data\">API</a></li>\n<li><a href=\"https://external.example/\">Partner (out of scope)</a></li>\n<li><a href=\"http://evil.test/steal\">Out of scope too</a></li>\n<li...",
+            "note": "`Content-Security-Policy` header absent"
+          }
+        ],
+        "parameter": null,
+        "cwe": "CWE-693",
+        "affected": [
+          "https://vuln.test/profile?name=guest",
+          "https://vuln.test/widget?cb=init",
+          "https://vuln.test/item?id=1",
+          "https://vuln.test/files/"
+        ],
+        "id": "headers.missing-2ee595c9"
+      },
+      {
+        "rule": "headers.missing",
+        "title": "Missing X-Content-Type-Options",
+        "severity": "info",
+        "confidence": "high",
+        "url": "https://vuln.test/",
+        "description": "Legacy MIME-sniffing hardening; modern browsers rarely exploitable without it.",
+        "remediation": "Send `X-Content-Type-Options: nosniff`.",
+        "evidence": [
+          {
+            "request": "GET / HTTP/1.1\nHost: vuln.test\naccept: */*\nuser-agent: webscan-ai/0.1 (+authorized security testing)",
+            "response": "HTTP/1.1 200 OK\ncontent-length: 892\ncontent-type: text/html; charset=utf-8\nset-cookie: session=[REDACTED]; Path=/\n\n<!DOCTYPE html><html><head><title>Shop</title></head><body>\n<h1>Demo shop</h1>\n<ul>\n<li><a href=\"/search?q=hello\">Search</a></li>\n<li><a href=\"/profile?name=guest\">Profile</a></li>\n<li><a href=\"/widget?cb=init\">Widget</a></li>\n<li><a href=\"/item?id=1\">Item 1</a></li>\n<li><a href=\"/item?id=2\">Item 2 (same signature, crawled once)</a></li>\n<li><a href=\"/go?next=/\">Home redirect</a></li>\n<li><a href=\"/files/\">Files</a></li>\n<li><a href=\"/api/data\">API</a></li>\n<li><a href=\"https://external.example/\">Partner (out of scope)</a></li>\n<li><a href=\"http://evil.test/steal\">Out of scope too</a></li>\n<li...",
+            "note": "`X-Content-Type-Options` header absent"
+          }
+        ],
+        "parameter": null,
+        "cwe": "CWE-693",
+        "affected": [
+          "https://vuln.test/search?q=hello",
+          "https://vuln.test/profile?name=guest",
+          "https://vuln.test/widget?cb=init",
+          "https://vuln.test/item?id=1",
+          "https://vuln.test/files/",
+          "https://vuln.test/api/data"
+        ],
+        "id": "headers.missing-6df26123"
+      }
+    ],
+    "errors": []
+  },
+  "ai": null,
+  "ai_error": null
+}

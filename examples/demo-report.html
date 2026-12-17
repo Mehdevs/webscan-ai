@@ -1,0 +1,252 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>webscan-ai report - https://vuln.test/</title><style>
+:root{--bg:#0f1115;--panel:#171a21;--text:#e6e8ee;--muted:#9aa3b2;--line:#262b36;
+--critical:#ff4d6d;--high:#ff8c42;--medium:#ffd166;--low:#4cc9f0;--info:#8d99ae}
+*{box-sizing:border-box}body{margin:0;font:15px/1.55 system-ui,-apple-system,Segoe UI,sans-serif;
+background:var(--bg);color:var(--text)}main{max-width:1000px;margin:0 auto;padding:32px 20px}
+h1{font-size:24px;margin:0 0 4px}h2{margin-top:36px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.muted{color:var(--muted)}.meta{display:flex;flex-wrap:wrap;gap:8px 24px;margin:12px 0 20px}
+.counts{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.count{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 14px;min-width:90px}
+.count b{display:block;font-size:22px}.card{background:var(--panel);border:1px solid var(--line);
+border-radius:10px;padding:16px 18px;margin:14px 0}.card h3{margin:0 0 8px;font-size:17px}
+.sev{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;padding:2px 8px;
+border-radius:4px;color:#111;margin-right:8px;vertical-align:2px}
+.critical{background:var(--critical)}.high{background:var(--high)}.medium{background:var(--medium)}
+.low{background:var(--low)}.info{background:var(--info)}dl{display:grid;grid-template-columns:140px 1fr;
+gap:4px 12px;margin:8px 0}dt{color:var(--muted)}dd{margin:0;word-break:break-word}
+pre{background:#0b0d11;border:1px solid var(--line);border-radius:6px;padding:10px;overflow:auto;
+font:12.5px/1.45 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+details summary{cursor:pointer;color:var(--muted);margin-top:8px}.summary{font-size:16px}
+.notice{border-left:3px solid var(--medium);padding:8px 12px;background:var(--panel)}
+footer{margin-top:40px;color:var(--muted);font-size:13px}code{font-family:ui-monospace,Consolas,monospace}
+</style></head><body><main><h1>webscan-ai report</h1><div class="muted"><code>https://vuln.test/</code></div><div class="meta muted"><span>Mode: <b>active</b></span><span>Started: 2026-12-17T16:44:22+00:00</span><span>Pages: 9</span><span>Requests: 170</span></div><h2>Summary</h2><p class="summary">18 finding(s) across 9 crawled page(s): 3 critical, 6 high, 2 medium, 5 low, 2 info. Fix first: Exposed environment file: /.env; Exposed SQL dump: /backup.sql; SQL injection in `id`; CORS: arbitrary origin reflected with credentials; Exposed Git repository: /.git/HEAD.</p><div class="counts"><div class="count"><span class="sev critical">CRITICAL</span><b>3</b></div><div class="count"><span class="sev high">HIGH</span><b>6</b></div><div class="count"><span class="sev medium">MEDIUM</span><b>2</b></div><div class="count"><span class="sev low">LOW</span><b>5</b></div><div class="count"><span class="sev info">INFO</span><b>2</b></div></div><h2>Findings</h2><div class="card" id="exposed-file-9a6ae808"><h3><span class="sev critical">CRITICAL</span>Exposed environment file: /.env</h3><dl><dt>ID</dt><dd><code>exposed-file-9a6ae808</code></dd><dt>URL</dt><dd><code>https://vuln.test/.env</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-538</dd></dl><p>Environment files hold application configuration and usually credentials. Secret-looking keys (password/token/key) are present.</p><p><b>Fix:</b> Remove the file from the web root and block dotfiles/backups at the web server; rotate any credentials it contained.</p><details><summary>Evidence</summary><pre>GET /.env HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 64
+content-type: text/plain; charset=utf-8
+
+APP_ENV=production
+DB_HOST=db.internal
+DB_PASSWORD=[REDACTED]
+</pre></details></div><div class="card" id="exposed-file-a02e40cd"><h3><span class="sev critical">CRITICAL</span>Exposed SQL dump: /backup.sql</h3><dl><dt>ID</dt><dd><code>exposed-file-a02e40cd</code></dd><dt>URL</dt><dd><code>https://vuln.test/backup.sql</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-538</dd></dl><p>A database dump is downloadable without authentication: user records, password hashes and business data.</p><p><b>Fix:</b> Remove the file from the web root and block dotfiles/backups at the web server; rotate any credentials it contained.</p><details><summary>Evidence</summary><pre>GET /backup.sql HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 123
+content-type: text/plain; charset=utf-8
+
+-- dump
+CREATE TABLE users (id int, email text, hash text);
+INSERT INTO users VALUES (1,&#x27;alice@example.com&#x27;,&#x27;$2y$10$abc&#x27;);
+</pre></details></div><div class="card" id="sqli-2eebf8e0"><h3><span class="sev critical">CRITICAL</span>SQL injection in `id`</h3><dl><dt>ID</dt><dd><code>sqli-2eebf8e0</code></dd><dt>URL</dt><dd><code>https://vuln.test/item</code></dd><dt>Parameter</dt><dd><code>id</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-89</dd></dl><p>`id` is concatenated into a SQL query: boolean conditions change the response and a SQLite error leaks. Reached without authentication, this typically allows dumping the database (credentials, PII) with standard tooling.</p><p><b>Fix:</b> Use parameterized queries / prepared statements everywhere; never build SQL with string concatenation. Disable verbose DB errors in production.</p><details><summary>Evidence: SQLite error triggered by appending `&#x27;`</summary><pre>GET /item?id=1%27 HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 500 Internal Server Error
+content-length: 148
+content-type: text/html; charset=utf-8
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;pre&gt;sqlite3.OperationalError: unrecognized token: &amp;quot;&amp;#x27;&amp;quot;&lt;/pre&gt;&lt;/body&gt;&lt;/html&gt;</pre></details><details><summary>Evidence: TRUE condition</summary><pre>GET /item?id=1+AND+1%3D1 HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 422
+content-type: text/html; charset=utf-8
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h2&gt;apple&lt;/h2&gt;&lt;p&gt;A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. A crisp red apple harvested in Normandy. &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</pre></details></div><div class="card" id="cors.misconfig-2defcbf4"><h3><span class="sev high">HIGH</span>CORS: arbitrary origin reflected with credentials</h3><dl><dt>ID</dt><dd><code>cors.misconfig-2defcbf4</code></dd><dt>URL</dt><dd><code>https://vuln.test/api/data</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-942</dd></dl><p>Any website can read authenticated responses from this origin with the victim&#x27;s cookies: account data, CSRF tokens, API keys shown in the UI.</p><p><b>Fix:</b> Validate Origin against an exact allowlist; never reflect it, never trust `null`, and only send Allow-Credentials for trusted origins.</p><details><summary>Evidence: arbitrary origin reflected</summary><pre>GET /api/data HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+origin: https://webscan-canary.invalid
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 44
+content-type: application/json
+access-control-allow-origin: https://webscan-canary.invalid
+access-control-allow-credentials: [REDACTED]
+
+{&quot;user&quot;:&quot;alice&quot;,&quot;email&quot;:&quot;alice@example.com&quot;}</pre></details></div><div class="card" id="exposed-file-0bca6b7a"><h3><span class="sev high">HIGH</span>Exposed Git repository: /.git/HEAD</h3><dl><dt>ID</dt><dd><code>exposed-file-0bca6b7a</code></dd><dt>URL</dt><dd><code>https://vuln.test/.git/HEAD</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-538</dd></dl><p>The full source code and commit history can be rebuilt (git-dumper), often including hard-coded secrets and removed credentials.</p><p><b>Fix:</b> Remove the file from the web root and block dotfiles/backups at the web server; rotate any credentials it contained.</p><details><summary>Evidence</summary><pre>GET /.git/HEAD HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 21
+content-type: text/plain; charset=utf-8
+
+ref: refs/heads/main
+</pre></details></div><div class="card" id="xss.reflected-7d25207e"><h3><span class="sev high">HIGH</span>Reflected XSS in `text` (rcdata context)</h3><dl><dt>ID</dt><dd><code>xss.reflected-7d25207e</code></dd><dt>URL</dt><dd><code>https://vuln.test/comment</code></dd><dt>Parameter</dt><dd><code>text</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-79</dd></dl><p>Input from `text` is reflected unencoded in a rcdata context: the characters `&#x27;&quot;&lt;/&gt;` come back as-is, so markup/script can be injected. An attacker who gets a victim to open a crafted link runs JavaScript in the victim&#x27;s session on this origin.</p><p><b>Fix:</b> Contextually output-encode (HTML entity / attribute / JS string escaping) via the template engine&#x27;s auto-escaping; add a nonce-based CSP as defence in depth.</p><details><summary>Evidence: probe `wsaicc002ed7&#x27;&quot;&lt;/&gt;wsaiendcc002ed7`; contexts seen: rcdata</summary><pre>GET /comment?text=wsaicc002ed7%27%22%3C%2F%3Ewsaiendcc002ed7 HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 141
+content-type: text/html; charset=utf-8
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;Preview:&lt;/p&gt;&lt;textarea&gt;wsaicc002ed7&#x27;&quot;&lt;/&gt;wsaiendcc002ed7&lt;/textarea&gt;&lt;/body&gt;&lt;/html&gt;</pre></details></div><div class="card" id="xss.reflected-357d4c8c"><h3><span class="sev high">HIGH</span>Reflected XSS in `username` (html context)</h3><dl><dt>ID</dt><dd><code>xss.reflected-357d4c8c</code></dd><dt>URL</dt><dd><code>https://vuln.test/login</code></dd><dt>Parameter</dt><dd><code>username</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-79</dd></dl><p>Input from `username` is reflected unencoded in a html context: the characters `&#x27;&quot;&lt;/&gt;` come back as-is, so markup/script can be injected. An attacker who gets a victim to open a crafted link runs JavaScript in the victim&#x27;s session on this origin.</p><p><b>Fix:</b> Contextually output-encode (HTML entity / attribute / JS string escaping) via the template engine&#x27;s auto-escaping; add a nonce-based CSP as defence in depth.</p><details><summary>Evidence: probe `wsaid77d340d&#x27;&quot;&lt;/&gt;wsaiendd77d340d`; contexts seen: html</summary><pre>POST /login HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]
+content-type: application/x-www-form-urlencoded
+
+username=wsaid77d340d%27%22%3C%2F%3Ewsaiendd77d340d&amp;password=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 133
+content-type: text/html; charset=utf-8
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;Invalid password for wsaid77d340d&#x27;&quot;&lt;/&gt;wsaiendd77d340d&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</pre></details></div><div class="card" id="xss.reflected-ebe0fb70"><h3><span class="sev high">HIGH</span>Reflected XSS in `name` (attr-double context)</h3><dl><dt>ID</dt><dd><code>xss.reflected-ebe0fb70</code></dd><dt>URL</dt><dd><code>https://vuln.test/profile</code></dd><dt>Parameter</dt><dd><code>name</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-79</dd></dl><p>Input from `name` is reflected unencoded in a attr-double context: the characters `&#x27;&quot;&lt;/&gt;` come back as-is, so markup/script can be injected. An attacker who gets a victim to open a crafted link runs JavaScript in the victim&#x27;s session on this origin.</p><p><b>Fix:</b> Contextually output-encode (HTML entity / attribute / JS string escaping) via the template engine&#x27;s auto-escaping; add a nonce-based CSP as defence in depth.</p><details><summary>Evidence: probe `wsaiab5890f7&#x27;&quot;&lt;/&gt;wsaiendab5890f7`; contexts seen: attr-double</summary><pre>GET /profile?name=wsaiab5890f7%27%22%3C%2F%3Ewsaiendab5890f7 HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 149
+content-type: text/html; charset=utf-8
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;form&gt;&lt;input name=&quot;display&quot; value=&quot;wsaiab5890f7&#x27;&quot;&lt;/&gt;wsaiendab5890f7&quot;&gt;&lt;/form&gt;&lt;/body&gt;&lt;/html&gt;</pre></details></div><div class="card" id="xss.reflected-570ae6f2"><h3><span class="sev high">HIGH</span>Reflected XSS in `q` (html context)</h3><dl><dt>ID</dt><dd><code>xss.reflected-570ae6f2</code></dd><dt>URL</dt><dd><code>https://vuln.test/search</code></dd><dt>Parameter</dt><dd><code>q</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-79</dd></dl><p>Input from `q` is reflected unencoded in a html context: the characters `&#x27;&quot;&lt;/&gt;` come back as-is, so markup/script can be injected. An attacker who gets a victim to open a crafted link runs JavaScript in the victim&#x27;s session on this origin.</p><p><b>Fix:</b> Contextually output-encode (HTML entity / attribute / JS string escaping) via the template engine&#x27;s auto-escaping; add a nonce-based CSP as defence in depth.</p><details><summary>Evidence: probe `wsaibdb52c75&#x27;&quot;&lt;/&gt;wsaiendbdb52c75`; contexts seen: html</summary><pre>GET /search?q=wsaibdb52c75%27%22%3C%2F%3Ewsaiendbdb52c75 HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 124
+content-type: text/html; charset=utf-8
+content-security-policy: default-src *; script-src &#x27;self&#x27; &#x27;unsafe-inline&#x27; &#x27;unsafe-eval&#x27;
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;Results for wsaibdb52c75&#x27;&quot;&lt;/&gt;wsaiendbdb52c75&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</pre></details></div><div class="card" id="dir-listing-92fe603a"><h3><span class="sev medium">MEDIUM</span>Directory listing enabled</h3><dl><dt>ID</dt><dd><code>dir-listing-92fe603a</code></dd><dt>URL</dt><dd><code>https://vuln.test/files/</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-548</dd></dl><p>The server lists directory contents, revealing files that were never linked. Interesting files are listed: backup.sql.</p><p><b>Fix:</b> Disable autoindex (nginx `autoindex off;`, Apache `Options -Indexes`).</p><details><summary>Evidence</summary><pre>GET /files/ HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 194
+content-type: text/html; charset=utf-8
+
+&lt;html&gt;&lt;head&gt;&lt;title&gt;Index of /files/&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;Index of /files/&lt;/h1&gt;&lt;a href=&quot;../&quot;&gt;../&lt;/a&gt;&lt;br&gt;&lt;a href=&quot;backup.sql&quot;&gt;backup.sql&lt;/a&gt;&lt;br&gt;&lt;a href=&quot;report.pdf&quot;&gt;report.pdf&lt;/a&gt;&lt;/body&gt;&lt;/html&gt;</pre></details></div><div class="card" id="xss.reflected-caa5476f"><h3><span class="sev medium">MEDIUM</span>Reflected XSS in `cb` (script context)</h3><dl><dt>ID</dt><dd><code>xss.reflected-caa5476f</code></dd><dt>URL</dt><dd><code>https://vuln.test/widget</code></dd><dt>Parameter</dt><dd><code>cb</code></dd><dt>Confidence</dt><dd>medium</dd><dt>CWE</dt><dd>CWE-79</dd></dl><p>Input from `cb` is reflected unencoded in a script context: the characters `&#x27;&quot;&lt;/&gt;` come back as-is, so markup/script can be injected. An attacker who gets a victim to open a crafted link runs JavaScript in the victim&#x27;s session on this origin.</p><p><b>Fix:</b> Contextually output-encode (HTML entity / attribute / JS string escaping) via the template engine&#x27;s auto-escaping; add a nonce-based CSP as defence in depth.</p><details><summary>Evidence: probe `wsaid406a03d&#x27;&quot;&lt;/&gt;wsaiendd406a03d`; contexts seen: script</summary><pre>GET /widget?cb=wsaid406a03d%27%22%3C%2F%3Ewsaiendd406a03d HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 140
+content-type: text/html; charset=utf-8
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;script&gt;var callback = &quot;wsaid406a03d&#x27;&quot;&lt;/&gt;wsaiendd406a03d&quot;;&lt;/script&gt;&lt;/body&gt;&lt;/html&gt;</pre></details></div><div class="card" id="cookies.flags-ce3cc035"><h3><span class="sev low">LOW</span>Cookie `session` missing Secure, HttpOnly, SameSite</h3><dl><dt>ID</dt><dd><code>cookies.flags-ce3cc035</code></dd><dt>URL</dt><dd><code>https://vuln.test/</code></dd><dt>Parameter</dt><dd><code>session</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-1004</dd></dl><p>Cookie flags limit what an XSS or network attacker can do with the cookie. Missing HttpOnly on a session cookie turns any XSS into session theft; on other cookies the impact is usually negligible.</p><p><b>Fix:</b> Set `Secure; HttpOnly; SameSite=Lax` (or Strict) on session cookies.</p><details><summary>Evidence: session=[REDACTED]; Path=/</summary><pre>GET / HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)</pre><pre>HTTP/1.1 200 OK
+content-length: 892
+content-type: text/html; charset=utf-8
+set-cookie: session=[REDACTED]; Path=/
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;
+&lt;h1&gt;Demo shop&lt;/h1&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href=&quot;/search?q=hello&quot;&gt;Search&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/profile?name=guest&quot;&gt;Profile&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/widget?cb=init&quot;&gt;Widget&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/item?id=1&quot;&gt;Item 1&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/item?id=2&quot;&gt;Item 2 (same signature, crawled once)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/go?next=/&quot;&gt;Home redirect&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/files/&quot;&gt;Files&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/api/data&quot;&gt;API&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;https://external.example/&quot;&gt;Partner (out of scope)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;http://evil.test/steal&quot;&gt;Out of scope too&lt;/a&gt;&lt;/li&gt;
+&lt;li...</pre></details></div><div class="card" id="csp.weak-d76599c4"><h3><span class="sev low">LOW</span>Weak Content-Security-Policy</h3><dl><dt>ID</dt><dd><code>csp.weak-d76599c4</code></dd><dt>URL</dt><dd><code>https://vuln.test/search?q=hello</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-693</dd></dl><p>The CSP is present but would not stop a typical XSS payload: `&#x27;unsafe-inline&#x27;` in script-src defeats XSS protection; `&#x27;unsafe-eval&#x27;` allows string-to-code sinks; no `object-src &#x27;none&#x27;`. Hardening only; impact depends on an XSS existing.</p><p><b>Fix:</b> Use `script-src &#x27;nonce-{random}&#x27; &#x27;strict-dynamic&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;` and drop unsafe-inline/unsafe-eval.</p><details><summary>Evidence: Content-Security-Policy: default-src *; script-src &#x27;self&#x27; &#x27;unsafe-inline&#x27; &#x27;unsafe-eval&#x27;</summary><pre>GET /search?q=hello HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 200 OK
+content-length: 97
+content-type: text/html; charset=utf-8
+content-security-policy: default-src *; script-src &#x27;self&#x27; &#x27;unsafe-inline&#x27; &#x27;unsafe-eval&#x27;
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;p&gt;Results for hello&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</pre></details></div><div class="card" id="headers.missing-36dca2a9"><h3><span class="sev low">LOW</span>Missing Strict-Transport-Security</h3><dl><dt>ID</dt><dd><code>headers.missing-36dca2a9</code></dd><dt>URL</dt><dd><code>https://vuln.test/</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-319</dd><dt>Also seen on</dt><dd>6 other URL(s)</dd></dl><p>Without HSTS, a user typing the bare domain on a hostile network can be SSL-stripped on first visit. Requires an active MitM position.</p><p><b>Fix:</b> Send `Strict-Transport-Security: max-age=31536000; includeSubDomains`.</p><details><summary>Evidence: `Strict-Transport-Security` header absent</summary><pre>GET / HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)</pre><pre>HTTP/1.1 200 OK
+content-length: 892
+content-type: text/html; charset=utf-8
+set-cookie: session=[REDACTED]; Path=/
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;
+&lt;h1&gt;Demo shop&lt;/h1&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href=&quot;/search?q=hello&quot;&gt;Search&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/profile?name=guest&quot;&gt;Profile&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/widget?cb=init&quot;&gt;Widget&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/item?id=1&quot;&gt;Item 1&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/item?id=2&quot;&gt;Item 2 (same signature, crawled once)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/go?next=/&quot;&gt;Home redirect&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/files/&quot;&gt;Files&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/api/data&quot;&gt;API&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;https://external.example/&quot;&gt;Partner (out of scope)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;http://evil.test/steal&quot;&gt;Out of scope too&lt;/a&gt;&lt;/li&gt;
+&lt;li...</pre></details></div><div class="card" id="headers.missing-365a04c9"><h3><span class="sev low">LOW</span>Clickjacking protection missing</h3><dl><dt>ID</dt><dd><code>headers.missing-365a04c9</code></dd><dt>URL</dt><dd><code>https://vuln.test/</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-1021</dd><dt>Also seen on</dt><dd>5 other URL(s)</dd></dl><p>Pages can be framed by any origin. Only matters if a page exposes a state-changing one-click action worth tricking a user into.</p><p><b>Fix:</b> Send `Content-Security-Policy: frame-ancestors &#x27;self&#x27;` (or X-Frame-Options: DENY).</p><details><summary>Evidence: `X-Frame-Options / frame-ancestors` header absent</summary><pre>GET / HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)</pre><pre>HTTP/1.1 200 OK
+content-length: 892
+content-type: text/html; charset=utf-8
+set-cookie: session=[REDACTED]; Path=/
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;
+&lt;h1&gt;Demo shop&lt;/h1&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href=&quot;/search?q=hello&quot;&gt;Search&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/profile?name=guest&quot;&gt;Profile&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/widget?cb=init&quot;&gt;Widget&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/item?id=1&quot;&gt;Item 1&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/item?id=2&quot;&gt;Item 2 (same signature, crawled once)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/go?next=/&quot;&gt;Home redirect&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/files/&quot;&gt;Files&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/api/data&quot;&gt;API&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;https://external.example/&quot;&gt;Partner (out of scope)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;http://evil.test/steal&quot;&gt;Out of scope too&lt;/a&gt;&lt;/li&gt;
+&lt;li...</pre></details></div><div class="card" id="open-redirect-3fb0aa55"><h3><span class="sev low">LOW</span>Open redirect via `next`</h3><dl><dt>ID</dt><dd><code>open-redirect-3fb0aa55</code></dd><dt>URL</dt><dd><code>https://vuln.test/go</code></dd><dt>Parameter</dt><dd><code>next</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-601</dd></dl><p>The application redirects to an attacker-chosen external host. Alone this is a phishing aid (trusted domain in the link). It becomes high impact only when chained, e.g. stealing OAuth codes via a redirect_uri allowlisted on this domain.</p><p><b>Fix:</b> Only redirect to relative paths or an allowlist of hosts; reject values starting with `//` or containing a scheme.</p><details><summary>Evidence: payload `https://webscan-canary.invalid/` -&gt; Location: https://webscan-canary.invalid/</summary><pre>GET /go?next=https%3A%2F%2Fwebscan-canary.invalid%2F HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)
+cookie: session=[REDACTED]</pre><pre>HTTP/1.1 302 Found
+content-length: 0
+location: https://webscan-canary.invalid/</pre></details></div><div class="card" id="headers.missing-2ee595c9"><h3><span class="sev info">INFO</span>Missing Content-Security-Policy</h3><dl><dt>ID</dt><dd><code>headers.missing-2ee595c9</code></dd><dt>URL</dt><dd><code>https://vuln.test/</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-693</dd><dt>Also seen on</dt><dd>4 other URL(s)</dd></dl><p>No CSP means no defence-in-depth if an XSS exists. Not a vulnerability by itself.</p><p><b>Fix:</b> Deploy a nonce- or hash-based CSP, starting in report-only mode.</p><details><summary>Evidence: `Content-Security-Policy` header absent</summary><pre>GET / HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)</pre><pre>HTTP/1.1 200 OK
+content-length: 892
+content-type: text/html; charset=utf-8
+set-cookie: session=[REDACTED]; Path=/
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;
+&lt;h1&gt;Demo shop&lt;/h1&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href=&quot;/search?q=hello&quot;&gt;Search&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/profile?name=guest&quot;&gt;Profile&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/widget?cb=init&quot;&gt;Widget&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/item?id=1&quot;&gt;Item 1&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/item?id=2&quot;&gt;Item 2 (same signature, crawled once)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/go?next=/&quot;&gt;Home redirect&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/files/&quot;&gt;Files&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/api/data&quot;&gt;API&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;https://external.example/&quot;&gt;Partner (out of scope)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;http://evil.test/steal&quot;&gt;Out of scope too&lt;/a&gt;&lt;/li&gt;
+&lt;li...</pre></details></div><div class="card" id="headers.missing-6df26123"><h3><span class="sev info">INFO</span>Missing X-Content-Type-Options</h3><dl><dt>ID</dt><dd><code>headers.missing-6df26123</code></dd><dt>URL</dt><dd><code>https://vuln.test/</code></dd><dt>Confidence</dt><dd>high</dd><dt>CWE</dt><dd>CWE-693</dd><dt>Also seen on</dt><dd>6 other URL(s)</dd></dl><p>Legacy MIME-sniffing hardening; modern browsers rarely exploitable without it.</p><p><b>Fix:</b> Send `X-Content-Type-Options: nosniff`.</p><details><summary>Evidence: `X-Content-Type-Options` header absent</summary><pre>GET / HTTP/1.1
+Host: vuln.test
+accept: */*
+user-agent: webscan-ai/0.1 (+authorized security testing)</pre><pre>HTTP/1.1 200 OK
+content-length: 892
+content-type: text/html; charset=utf-8
+set-cookie: session=[REDACTED]; Path=/
+
+&lt;!DOCTYPE html&gt;&lt;html&gt;&lt;head&gt;&lt;title&gt;Shop&lt;/title&gt;&lt;/head&gt;&lt;body&gt;
+&lt;h1&gt;Demo shop&lt;/h1&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;a href=&quot;/search?q=hello&quot;&gt;Search&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/profile?name=guest&quot;&gt;Profile&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/widget?cb=init&quot;&gt;Widget&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/item?id=1&quot;&gt;Item 1&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/item?id=2&quot;&gt;Item 2 (same signature, crawled once)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/go?next=/&quot;&gt;Home redirect&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/files/&quot;&gt;Files&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;/api/data&quot;&gt;API&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;https://external.example/&quot;&gt;Partner (out of scope)&lt;/a&gt;&lt;/li&gt;
+&lt;li&gt;&lt;a href=&quot;http://evil.test/steal&quot;&gt;Out of scope too&lt;/a&gt;&lt;/li&gt;
+&lt;li...</pre></details></div><footer>Generated by webscan-ai 0.1.0. For authorized security testing only.</footer></main></body></html>
