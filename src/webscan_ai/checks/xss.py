@@ -84,7 +84,7 @@ async def _test_point(ctx: CheckContext, point: InjectionPoint) -> Finding | Non
         reflected = match.group(1)
         if not _breaks_out(context, reflected):
             continue
-        strong = context in ("html", "attr-double", "attr-single", "attr-unquoted", "tag")
+        strong = context in ("html", "attr-double", "attr-single", "attr-unquoted", "tag", "rcdata")
         return Finding(
             rule="xss.reflected",
             title=f"Reflected XSS in `{point.name}` ({context} context)",
