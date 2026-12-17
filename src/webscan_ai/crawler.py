@@ -125,13 +125,15 @@ class CrawlResult:
     pages: list[Page] = field(default_factory=list)
     forms: list[Form] = field(default_factory=list)
     errors: list[str] = field(default_factory=list)
+    redirects: list[str] = field(default_factory=list)
 
     @property
     def urls(self) -> list[str]:
         return [p.url for p in self.pages]
 
     def parameterized_urls(self) -> list[str]:
-        return [u for u in self.urls if urlsplit(u).query]
+        candidates = self.urls + [u for u in self.redirects if u not in self.urls]
+        return [u for u in candidates if urlsplit(u).query]
 
 
 class Crawler:
@@ -185,6 +187,7 @@ class Crawler:
             for _ in range(hops):
                 response = await self.client.get(current)
                 if response.is_redirect and "location" in response.headers:
+                    result.redirects.append(current)
                     nxt = normalize_url(urljoin(current, response.headers["location"]))
                     if not self.client.scope.allows(nxt):
                         return Page(current, response)

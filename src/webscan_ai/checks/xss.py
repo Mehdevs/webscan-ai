@@ -9,7 +9,7 @@ from ..http import format_request, format_response
 from ..models import Confidence, Evidence, Finding, Severity
 from .base import Check, CheckContext, InjectionPoint, for_each_point
 
-PROBE_SUFFIX = "'\"<>/"
+PROBE_SUFFIX = "'\"</>"
 
 
 def make_canary() -> str:
