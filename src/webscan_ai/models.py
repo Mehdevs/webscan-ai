@@ -71,22 +71,6 @@ class Finding:
         data.pop("dedup_scope")
         return data
 
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> Finding:
-        return cls(
-            rule=data["rule"],
-            title=data["title"],
-            severity=Severity(data["severity"]),
-            confidence=Confidence(data["confidence"]),
-            url=data["url"],
-            description=data["description"],
-            remediation=data["remediation"],
-            evidence=[Evidence(**e) for e in data.get("evidence", [])],
-            parameter=data.get("parameter"),
-            cwe=data.get("cwe"),
-            affected=list(data.get("affected", [])),
-        )
-
 
 @dataclass
 class FormField:

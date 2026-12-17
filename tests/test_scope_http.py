@@ -91,7 +91,9 @@ async def test_get_prefix_caps_download():
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, content=chunks())
 
-    client = ScopedClient(Scope("https://app.test/"), HttpConfig(rate=0), transport=httpx.MockTransport(handler))
+    client = ScopedClient(
+        Scope("https://app.test/"), HttpConfig(rate=0), transport=httpx.MockTransport(handler)
+    )
     async with client:
         resp, body = await client.get_prefix("https://app.test/backup.zip", limit=1000)
     assert resp.status_code == 200

@@ -31,7 +31,9 @@ def good_tls(host: str, port: int, timeout: float) -> TlsInfo:
 
 
 def transport_for(vulnerable: bool) -> RecordingTransport:
-    return RecordingTransport(httpx.ASGITransport(app=create_app(vulnerable), raise_app_exceptions=False))
+    return RecordingTransport(
+        httpx.ASGITransport(app=create_app(vulnerable), raise_app_exceptions=False)
+    )
 
 
 async def run_scan(vulnerable: bool, authorized: bool = True, **kwargs):

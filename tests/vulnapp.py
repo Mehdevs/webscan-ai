@@ -8,7 +8,13 @@ import sqlite3
 
 from starlette.applications import Starlette
 from starlette.requests import Request
-from starlette.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
+from starlette.responses import (
+    HTMLResponse,
+    JSONResponse,
+    PlainTextResponse,
+    RedirectResponse,
+    Response,
+)
 from starlette.routing import Route
 
 BASE_URL = "https://vuln.test/"
@@ -56,14 +62,18 @@ def create_app(vulnerable: bool = True) -> Starlette:
         if vulnerable:
             resp.headers.append("set-cookie", "session=abc123secret; Path=/")
         else:
-            resp.headers.append("set-cookie", "session=abc123secret; Path=/; Secure; HttpOnly; SameSite=Lax")
+            resp.headers.append(
+                "set-cookie", "session=abc123secret; Path=/; Secure; HttpOnly; SameSite=Lax"
+            )
         return resp
 
     async def search(request: Request) -> Response:
         q = request.query_params.get("q", "")
         resp = HTMLResponse(page(f"<p>Results for {out(q)}</p>"))
         if vulnerable:
-            resp.headers["content-security-policy"] = "default-src *; script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+            resp.headers["content-security-policy"] = (
+                "default-src *; script-src 'self' 'unsafe-inline' 'unsafe-eval'"
+            )
         return resp
 
     async def profile(request: Request) -> Response:
@@ -91,7 +101,7 @@ def create_app(vulnerable: bool = True) -> Starlette:
         raw = request.query_params.get("id", "")
         if vulnerable:
             try:
-                row = db.execute(f"SELECT name, description FROM items WHERE id = {raw}").fetchone()  # noqa: S608
+                row = db.execute(f"SELECT name, description FROM items WHERE id = {raw}").fetchone()
             except sqlite3.Error as exc:
                 return HTMLResponse(
                     page(f"<pre>sqlite3.OperationalError: {html.escape(str(exc))}</pre>"),
@@ -100,7 +110,9 @@ def create_app(vulnerable: bool = True) -> Starlette:
         else:
             if not raw.isdigit():
                 return HTMLResponse(page("<p>Invalid id</p>"), status_code=400)
-            row = db.execute("SELECT name, description FROM items WHERE id = ?", (int(raw),)).fetchone()
+            row = db.execute(
+                "SELECT name, description FROM items WHERE id = ?", (int(raw),)
+            ).fetchone()
         if not row:
             return HTMLResponse(page("<p>No such item</p>"), status_code=200)
         return HTMLResponse(page(f"<h2>{html.escape(row[0])}</h2><p>{html.escape(row[1])}</p>"))
@@ -136,7 +148,9 @@ def create_app(vulnerable: bool = True) -> Starlette:
         if path == "/.git/HEAD":
             return PlainTextResponse("ref: refs/heads/main\n")
         if path == "/.env":
-            return PlainTextResponse("APP_ENV=production\nDB_HOST=db.internal\nDB_PASSWORD=hunter2-prod\n")
+            return PlainTextResponse(
+                "APP_ENV=production\nDB_HOST=db.internal\nDB_PASSWORD=hunter2-prod\n"
+            )
         if path == "/backup.sql":
             return PlainTextResponse(
                 "-- dump\nCREATE TABLE users (id int, email text, hash text);\n"
@@ -165,14 +179,14 @@ def create_app(vulnerable: bool = True) -> Starlette:
 
 
 class SecureHeaders:
-    HEADERS = [
+    HEADERS = (
         (b"strict-transport-security", b"max-age=31536000; includeSubDomains"),
         (
             b"content-security-policy",
             b"default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'self'",
         ),
         (b"x-content-type-options", b"nosniff"),
-    ]
+    )
 
     def __init__(self, app):
         self.app = app
@@ -180,7 +194,7 @@ class SecureHeaders:
     async def __call__(self, scope, receive, send):
         async def wrapped(message):
             if message["type"] == "http.response.start":
-                message["headers"] = list(message.get("headers", [])) + self.HEADERS
+                message["headers"] = [*message.get("headers", []), *self.HEADERS]
             await send(message)
 
         await self.app(scope, receive, wrapped)

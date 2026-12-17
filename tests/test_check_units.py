@@ -53,7 +53,11 @@ def test_xss_breakout_rules():
 
 
 def test_csp_strict_policy_passes_and_weak_fails():
-    strict = _resp(headers={"content-security-policy": "script-src 'nonce-abc' 'strict-dynamic' 'unsafe-inline'; object-src 'none'"})
+    strict = _resp(
+        headers={
+            "content-security-policy": "script-src 'nonce-abc' 'strict-dynamic' 'unsafe-inline'; object-src 'none'"
+        }
+    )
     assert analyze_csp("https://a.test/", strict) == []
     weak = _resp(headers={"content-security-policy": "img-src *"})
     (f,) = analyze_csp("https://a.test/", weak)
@@ -72,12 +76,23 @@ def test_cookie_flag_rules():
     resp = _resp(headers={})
     resp.headers.update({"set-cookie": "prefs=dark; Secure; HttpOnly; SameSite=None"})
     assert analyze_cookies(url, resp) == []
-    resp = httpx.Response(200, headers=[("set-cookie", "theme=1; Path=/"), ("set-cookie", "authtoken=x; Secure; SameSite=None")], request=httpx.Request("GET", url))
+    resp = httpx.Response(
+        200,
+        headers=[
+            ("set-cookie", "theme=1; Path=/"),
+            ("set-cookie", "authtoken=x; Secure; SameSite=None"),
+        ],
+        request=httpx.Request("GET", url),
+    )
     found = {f.parameter: f for f in analyze_cookies(url, resp)}
     assert found["theme"].severity is Severity.INFO
     assert found["authtoken"].severity is Severity.LOW
     assert "HttpOnly" in found["authtoken"].title
-    resp = httpx.Response(200, headers=[("set-cookie", "sid=x; HttpOnly; SameSite=None")], request=httpx.Request("GET", "http://a.test/"))
+    resp = httpx.Response(
+        200,
+        headers=[("set-cookie", "sid=x; HttpOnly; SameSite=None")],
+        request=httpx.Request("GET", "http://a.test/"),
+    )
     (f,) = analyze_cookies("http://a.test/", resp)
     assert "SameSite=None without Secure" in f.title
 
@@ -90,20 +105,30 @@ def test_tls_assessment():
         f.title
         for f in assess(
             "https://a.test/",
-            TlsInfo(verify_error="self signed", not_after=now - timedelta(days=1), legacy_protocols=["TLSv1"]),
+            TlsInfo(
+                verify_error="self signed",
+                not_after=now - timedelta(days=1),
+                legacy_protocols=["TLSv1"],
+            ),
             now,
         )
     ]
-    assert titles == ["Invalid TLS certificate", "TLS certificate expired", "Legacy TLS protocols enabled: TLSv1"]
+    assert titles == [
+        "Invalid TLS certificate",
+        "TLS certificate expired",
+        "Legacy TLS protocols enabled: TLSv1",
+    ]
     soon = assess("https://a.test/", TlsInfo(not_after=now + timedelta(days=3)), now)
     assert soon[0].severity is Severity.INFO
 
 
 async def test_plain_http_target_flagged_medium_with_password_form():
     app = httpx.MockTransport(
-        lambda r: httpx.Response(200, html='<form method=post><input type=password name=p></form>')
+        lambda r: httpx.Response(200, html="<form method=post><input type=password name=p></form>")
     )
-    result = await scan(ScanConfig("http://a.test/", http=HttpConfig(rate=0), only=["tls"]), transport=app)
+    result = await scan(
+        ScanConfig("http://a.test/", http=HttpConfig(rate=0), only=["tls"]), transport=app
+    )
     (f,) = result.findings
     assert f.title == "Site served over plain HTTP" and f.severity is Severity.MEDIUM
 
@@ -128,7 +153,12 @@ async def test_passive_mode_sends_no_probes():
 def test_check_selection():
     passive = {c.name for c in select_checks(ScanConfig("https://a.test/"))}
     assert passive == {"headers", "listing", "tls"}
-    active = {c.name for c in select_checks(ScanConfig("https://a.test/", authorized=True, only=["xss", "tls"], skip=["tls"]))}
+    active = {
+        c.name
+        for c in select_checks(
+            ScanConfig("https://a.test/", authorized=True, only=["xss", "tls"], skip=["tls"])
+        )
+    }
     assert active == {"xss"}
 
 
@@ -197,8 +227,19 @@ def test_merge_findings_collects_affected_urls():
     from webscan_ai.models import Confidence, Finding
 
     def f(url, scope="host"):
-        return Finding("headers.missing", "Missing X", Severity.INFO, Confidence.HIGH, url, "d", "r", dedup_scope=scope)
+        return Finding(
+            "headers.missing",
+            "Missing X",
+            Severity.INFO,
+            Confidence.HIGH,
+            url,
+            "d",
+            "r",
+            dedup_scope=scope,
+        )
 
-    merged = merge_findings([f("https://a.test/1"), f("https://a.test/2"), f("https://a.test/2"), f("https://b.test/")])
+    merged = merge_findings(
+        [f("https://a.test/1"), f("https://a.test/2"), f("https://a.test/2"), f("https://b.test/")]
+    )
     assert len(merged) == 2
     assert merged[0].affected == ["https://a.test/2"]

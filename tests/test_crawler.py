@@ -25,7 +25,11 @@ def test_parse_page_extracts_links_and_forms():
     post, get = forms
     assert post.method == "POST" and post.action == "https://app.test/app/submit"
     assert {f.name: f.value for f in post.fields} == {
-        "user": "bob", "pw": "", "csrf": "t", "bio": "", "role": "admin"
+        "user": "bob",
+        "pw": "",
+        "csrf": "t",
+        "bio": "",
+        "role": "admin",
     }
     assert get.method == "GET" and get.action == "https://app.test/app/"
 
@@ -48,7 +52,9 @@ async def test_crawler_respects_page_budget_and_depth():
         body = "".join(f'<a href="/{n * 10 + i}">l</a>' for i in range(1, 4))
         return httpx.Response(200, html=body)
 
-    client = ScopedClient(Scope("https://a.test/"), HttpConfig(rate=0), transport=httpx.MockTransport(handler))
+    client = ScopedClient(
+        Scope("https://a.test/"), HttpConfig(rate=0), transport=httpx.MockTransport(handler)
+    )
     async with client:
         result = await Crawler(client, max_pages=5, max_depth=5).crawl("https://a.test/")
         assert len(result.pages) == 5
@@ -64,7 +70,9 @@ async def test_crawler_does_not_follow_redirect_out_of_scope():
             return httpx.Response(200, html='<a href="/out">x</a>')
         return httpx.Response(302, headers={"location": "https://evil.test/"})
 
-    client = ScopedClient(Scope("https://a.test/"), HttpConfig(rate=0), transport=httpx.MockTransport(handler))
+    client = ScopedClient(
+        Scope("https://a.test/"), HttpConfig(rate=0), transport=httpx.MockTransport(handler)
+    )
     async with client:
         result = await Crawler(client).crawl("https://a.test/")
     assert result.urls == ["https://a.test/", "https://a.test/out"]
@@ -74,7 +82,9 @@ async def test_crawler_records_transport_errors():
     def handler(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("boom", request=request)
 
-    client = ScopedClient(Scope("https://a.test/"), HttpConfig(rate=0), transport=httpx.MockTransport(handler))
+    client = ScopedClient(
+        Scope("https://a.test/"), HttpConfig(rate=0), transport=httpx.MockTransport(handler)
+    )
     async with client:
         result = await Crawler(client).crawl("https://a.test/")
     assert result.pages == [] and "ConnectError" in result.errors[0]
